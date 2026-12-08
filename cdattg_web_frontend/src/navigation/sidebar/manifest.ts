@@ -417,6 +417,14 @@ export const SIDEBAR_MANIFEST: SidebarManifestItem[] = [
   },
   {
     section: 'Administración',
+    path: administracionPaths.almacenamiento,
+    label: 'Almacenamiento',
+    permission: null,
+    rolesRequired: ['SUPER ADMINISTRADOR', 'ADMINISTRADOR', 'COORDINADOR'],
+    iconKey: 'administracion/almacenamiento',
+  },
+  {
+    section: 'Administración',
     path: administracionPaths.elecciones,
     label: 'Elecciones aprendices',
     permission: 'GESTIONAR ELECCION',

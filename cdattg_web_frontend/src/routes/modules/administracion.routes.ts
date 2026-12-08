@@ -31,6 +31,16 @@ export const administracionRoutes: RouteObject[] = [
     },
   },
   {
+    path: administracionPaths.almacenamiento,
+    handle: { breadcrumb: { label: 'Almacenamiento' } },
+    lazy: async () => {
+      const { AdministracionAlmacenamientoPage } = await import(
+        '../../pages/administracion/AdministracionAlmacenamientoPage'
+      );
+      return { Component: AdministracionAlmacenamientoPage };
+    },
+  },
+  {
     path: administracionPaths.elecciones,
     handle: { breadcrumb: { label: 'Elecciones aprendices' } },
     lazy: async () => {

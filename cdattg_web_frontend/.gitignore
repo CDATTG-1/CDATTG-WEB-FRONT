@@ -30,3 +30,4 @@ dist-ssr
 
 # SonarLint (cache local del IDE)
 .sonarlint/
+.vercel

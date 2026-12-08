@@ -164,6 +164,7 @@ export const administracionPaths = {
   jornadas: '/administracion/jornadas',
   diasSinFormacion: '/administracion/dias-sin-formacion',
   configuracionAsistencia: '/administracion/configuracion-asistencia',
+  almacenamiento: '/administracion/almacenamiento',
   elecciones: '/administracion/elecciones',
   eleccionDetalle: (id: number | string) => `/administracion/elecciones/${id}`,
 } as const;

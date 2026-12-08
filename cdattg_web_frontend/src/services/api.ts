@@ -495,6 +495,19 @@ class ApiService {
     await this.api.delete(`/administracion/jornadas/${id}`);
   }
 
+  async getAlmacenamiento(): Promise<{
+    actualizado_en: string;
+    recursos: { clave: string; nombre: string; incluido_bytes: number; consumido_bytes: number }[];
+  }> {
+    const response = await this.api.get<{
+      data: {
+        actualizado_en: string;
+        recursos: { clave: string; nombre: string; incluido_bytes: number; consumido_bytes: number }[];
+      };
+    }>('/administracion/almacenamiento');
+    return response.data.data;
+  }
+
   async getConfiguracionAsistencia(): Promise<ConfiguracionAsistenciaItem> {
     const response = await this.api.get<{ data: ConfiguracionAsistenciaItem }>(
       '/administracion/configuracion-asistencia',
