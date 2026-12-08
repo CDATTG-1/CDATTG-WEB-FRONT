@@ -1,0 +1,14 @@
+# Qué es: build local de la interfaz, con la API en el mismo origen (/api).
+# Por qué: en pruebas el puerto 9080 puede estar ocupado y uso 9082.
+# Lo uso junto con docker-compose.yml. El backend ya tiene que estar en cdattg_net.
+# @author Cristian Deysdayr Jiménez
+
+services:
+  frontend:
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-9082}:80"
+    build:
+      context: ./cdattg_web_frontend
+      dockerfile: Dockerfile.dev
+      args:
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-/api}

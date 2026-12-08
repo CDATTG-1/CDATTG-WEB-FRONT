@@ -1,0 +1,26 @@
+# Qué es: Docker de la interfaz CDATTG (React servida por Nginx).
+# Por qué: el front se construye y se publica aparte de la API.
+# Lo uso en la raíz de CDATTG-WEB-FRONT. Nginx sigue enviando /api al servicio backend.
+# @author Cristian Deysdayr Jiménez
+
+name: cdattg_front
+
+services:
+  frontend:
+    build:
+      context: ./cdattg_web_frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-/api}
+    container_name: cdattg-frontend
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-9080}:80"
+    networks:
+      - cdattg
+
+# La red la crea el backend. Así el nombre "backend" sigue resolviendo como antes.
+networks:
+  cdattg:
+    name: cdattg_net
+    external: true
