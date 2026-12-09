@@ -35,6 +35,11 @@ type Props = Readonly<{
 
 const COLUMNAS = ['Ficha', 'Nombre', 'Tipo', 'Programa', 'Sede', 'Jornada', 'Instructor', 'Inicio', 'Fin', 'Origen', 'Editar'] as const;
 
+function dato(valor: string): string {
+  const texto = valor.trim();
+  return texto || '—';
+}
+
 function fichaParaEditar(ficha: FichaInactiva): FichaCaracterizacionResponse {
   return {
     id: ficha.id,
@@ -135,9 +140,10 @@ export function FichasInactivasModal({ onCerrar }: Props) {
 
   const hay = fichas.length > 0;
   const listo = puedeConfirmarBorrar(c1, c2);
+  const editar = (ficha: FichaInactiva) => setEditando(fichaParaEditar(ficha));
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-50 flex items-end justify-center p-2 sm:items-center sm:p-4">
       <button
         type="button"
         className="absolute inset-0 z-0 bg-black/50 backdrop-blur-[1px]"
@@ -146,10 +152,10 @@ export function FichasInactivasModal({ onCerrar }: Props) {
       />
       <dialog
         open
-        className="relative z-10 m-0 flex max-h-[92vh] w-full max-w-6xl flex-col overflow-hidden rounded-xl border border-gray-200 bg-white p-0 shadow-2xl dark:border-gray-700 dark:bg-gray-800"
+        className="relative z-10 m-0 flex max-h-[92dvh] w-full min-w-0 max-w-6xl flex-col overflow-hidden rounded-xl border border-gray-200 bg-white p-0 shadow-2xl dark:border-gray-700 dark:bg-gray-800"
         aria-labelledby="titulo-fichas-inactivas"
       >
-        <div className="flex shrink-0 items-start justify-between gap-3 border-b border-gray-200 px-5 py-4 dark:border-gray-700">
+        <div className="flex shrink-0 items-start justify-between gap-3 border-b border-gray-200 px-4 py-3 sm:px-5 sm:py-4 dark:border-gray-700">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <DocumentTextIcon className="h-6 w-6 shrink-0 text-primary-600 dark:text-primary-400" aria-hidden />
@@ -157,7 +163,7 @@ export function FichasInactivasModal({ onCerrar }: Props) {
                 Fichas inactivas
               </h2>
             </div>
-            <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+            <p className="mt-1 break-words text-sm text-gray-500 dark:text-gray-400">
               {loading ? 'Cargando…' : `${fichas.length} fichas. Incluye las apagadas a mano y las que vencieron por fecha.`}
             </p>
           </div>
@@ -171,8 +177,60 @@ export function FichasInactivasModal({ onCerrar }: Props) {
           </button>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-auto">
-          <table className="min-w-full text-left text-sm">
+        <div className="min-h-0 min-w-0 flex-1 overflow-auto">
+          <ul className="space-y-3 p-3 md:hidden">
+            {fichas.map((ficha) => (
+              <li key={ficha.id} className="rounded-xl border border-gray-200 p-4 dark:border-gray-600">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="font-mono text-base font-bold text-primary-800 dark:text-primary-200">{ficha.ficha}</p>
+                    <p className="mt-1 break-words text-sm font-semibold leading-snug text-gray-900 dark:text-white">{dato(ficha.programa)}</p>
+                    <p className="mt-1 break-words text-sm leading-snug text-gray-600 dark:text-gray-300">{dato(ficha.nombre)}</p>
+                  </div>
+                  <span className="shrink-0 whitespace-nowrap rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-600 dark:bg-gray-700 dark:text-gray-300">
+                    {ficha.origen}
+                  </span>
+                </div>
+                <dl className="mt-3 space-y-2 text-sm">
+                  <div>
+                    <dt className="text-xs font-medium uppercase tracking-wide text-gray-500">Tipo</dt>
+                    <dd className="break-words text-gray-700 dark:text-gray-200">{dato(ficha.tipo)}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs font-medium uppercase tracking-wide text-gray-500">Sede</dt>
+                    <dd className="break-words text-gray-700 dark:text-gray-200">{dato(ficha.sede)}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs font-medium uppercase tracking-wide text-gray-500">Jornada</dt>
+                    <dd className="break-words text-gray-700 dark:text-gray-200">{dato(ficha.jornada)}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs font-medium uppercase tracking-wide text-gray-500">Instructor</dt>
+                    <dd className="break-words text-gray-700 dark:text-gray-200">{dato(ficha.instructor)}</dd>
+                  </div>
+                  <div className="flex flex-wrap gap-4">
+                    <div>
+                      <dt className="text-xs font-medium uppercase tracking-wide text-gray-500">Inicio</dt>
+                      <dd className="text-gray-700 dark:text-gray-200">{dato(ficha.fecha_inicio)}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs font-medium uppercase tracking-wide text-gray-500">Fin</dt>
+                      <dd className="text-gray-700 dark:text-gray-200">{dato(ficha.fecha_fin)}</dd>
+                    </div>
+                  </div>
+                </dl>
+                <button
+                  type="button"
+                  className="mt-4 inline-flex min-h-11 items-center gap-1 rounded-lg px-3 text-gray-600 hover:bg-gray-100 hover:text-primary-600 dark:text-gray-300 dark:hover:bg-gray-700 dark:hover:text-primary-400"
+                  onClick={() => editar(ficha)}
+                >
+                  <PencilSquareIcon className="h-5 w-5" />
+                  Editar
+                </button>
+              </li>
+            ))}
+          </ul>
+          <table className="hidden min-w-full text-left text-sm md:table">
             <thead className="sticky top-0 bg-gray-50 text-xs uppercase tracking-wide text-gray-500 dark:bg-gray-900/60 dark:text-gray-400">
               <tr>
                 {COLUMNAS.map((col) => (
@@ -183,13 +241,13 @@ export function FichasInactivasModal({ onCerrar }: Props) {
             <tbody>
               {fichas.map((ficha) => (
                 <tr key={ficha.id} className="border-t border-gray-100 text-gray-700 dark:border-gray-700 dark:text-gray-200">
-                  <td className="px-3 py-2 font-mono font-semibold text-primary-800 dark:text-primary-200">{ficha.ficha}</td>
-                  <td className="px-3 py-2">{ficha.nombre || '—'}</td>
-                  <td className="px-3 py-2">{ficha.tipo || '—'}</td>
-                  <td className="px-3 py-2">{ficha.programa || '—'}</td>
-                  <td className="px-3 py-2">{ficha.sede || '—'}</td>
-                  <td className="px-3 py-2">{ficha.jornada || '—'}</td>
-                  <td className="px-3 py-2">{ficha.instructor || '—'}</td>
+                  <td className="whitespace-nowrap px-3 py-2 font-mono font-semibold text-primary-800 dark:text-primary-200">{ficha.ficha}</td>
+                  <td className="max-w-[12rem] break-words px-3 py-2">{dato(ficha.nombre)}</td>
+                  <td className="whitespace-nowrap px-3 py-2">{dato(ficha.tipo)}</td>
+                  <td className="max-w-[16rem] break-words px-3 py-2">{dato(ficha.programa)}</td>
+                  <td className="max-w-[10rem] break-words px-3 py-2">{dato(ficha.sede)}</td>
+                  <td className="max-w-[10rem] break-words px-3 py-2">{dato(ficha.jornada)}</td>
+                  <td className="max-w-[14rem] break-words px-3 py-2">{dato(ficha.instructor)}</td>
                   <td className="px-3 py-2 whitespace-nowrap">{ficha.fecha_inicio || '—'}</td>
                   <td className="px-3 py-2 whitespace-nowrap">{ficha.fecha_fin || '—'}</td>
                   <td className="px-3 py-2 whitespace-nowrap">
@@ -200,9 +258,9 @@ export function FichasInactivasModal({ onCerrar }: Props) {
                   <td className="px-3 py-2">
                     <button
                       type="button"
-                      className="inline-flex items-center gap-1 rounded-lg p-2 text-gray-500 transition-colors hover:bg-gray-100 hover:text-primary-600 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-primary-400"
+                      className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-gray-500 transition-colors hover:bg-gray-100 hover:text-primary-600 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-primary-400"
                       title="Editar ficha"
-                      onClick={() => setEditando(fichaParaEditar(ficha))}
+                      onClick={() => editar(ficha)}
                     >
                       <PencilSquareIcon className="h-5 w-5" />
                       <span className="text-sm">Editar</span>
@@ -217,20 +275,20 @@ export function FichasInactivasModal({ onCerrar }: Props) {
           ) : null}
         </div>
 
-        <div className="shrink-0 space-y-3 border-t border-gray-200 bg-gray-50 px-5 py-4 dark:border-gray-700 dark:bg-gray-900/50">
-          <div className="flex flex-wrap gap-2">
+        <div className="shrink-0 space-y-3 border-t border-gray-200 bg-gray-50 px-4 py-3 sm:px-5 sm:py-4 dark:border-gray-700 dark:bg-gray-900/50">
+          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
             {hay ? (
               <button
                 type="button"
                 aria-pressed={descargaOk}
-                className="rounded-lg bg-green-700 px-4 py-2 text-sm font-semibold text-white hover:bg-green-800"
+                className="min-h-11 rounded-lg bg-green-700 px-4 py-2 text-sm font-semibold text-white hover:bg-green-800"
                 onClick={() => void bajarZip()}
               >
                 {descargaOk ? 'Copia ZIP lista' : 'Guardar copia ZIP'}
               </button>
             ) : null}
             {descargaOk && hay && paso === 0 ? (
-              <button type="button" className="rounded-lg bg-red-700 px-4 py-2 text-sm text-white" onClick={() => setPaso(1)}>
+              <button type="button" className="min-h-11 rounded-lg bg-red-700 px-4 py-2 text-sm text-white" onClick={() => setPaso(1)}>
                 Borrar esas fichas
               </button>
             ) : null}

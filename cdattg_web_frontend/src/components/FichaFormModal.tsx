@@ -202,7 +202,7 @@ export function FichaFormModal({
     || editingRow?.nombre;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-50 flex items-end justify-center p-2 sm:items-center sm:p-4">
       <button
         type="button"
         className="absolute inset-0 z-0 bg-black/50 backdrop-blur-[1px]"
@@ -211,7 +211,7 @@ export function FichaFormModal({
       />
       <dialog
         open
-        className="relative z-10 m-0 flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-xl border border-gray-200 bg-white p-0 shadow-2xl dark:border-gray-700 dark:bg-gray-800"
+        className="relative z-10 m-0 flex max-h-[92dvh] w-full min-w-0 max-w-3xl flex-col overflow-hidden rounded-xl border border-gray-200 bg-white p-0 shadow-2xl dark:border-gray-700 dark:bg-gray-800"
         aria-labelledby={`${pid}-title`}
       >
         <div className="flex shrink-0 items-start justify-between gap-3 border-b border-gray-200 px-5 py-4 dark:border-gray-700">
@@ -225,7 +225,7 @@ export function FichaFormModal({
                 <FichaFormStatusBadges fichaNumero={editingRow.ficha} status={form.status} />
               ) : null}
             </div>
-            <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+            <p className="mt-1 break-words text-sm text-gray-500 dark:text-gray-400">
               {isEditing && tituloSecundario
                 ? toDisplayTitle(tituloSecundario)
                 : 'Complete los datos de caracterización y la programación horaria.'}
