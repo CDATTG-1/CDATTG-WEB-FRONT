@@ -218,7 +218,8 @@ async function construirMatrizAsistencia(
     const sesionesDelDia = sesionesPorFecha.get(fechaStr) ?? [];
     const registrosDia: AsistenciaAprendizResponse[] = [];
     for (const sesion of sesionesDelDia) {
-      registrosDia.push(...(await apiService.getAsistenciaAprendices(sesion.id)));
+      const lista = sesion.aprendices ?? (await apiService.getAsistenciaAprendices(sesion.id));
+      registrosDia.push(...lista);
     }
     for (const ap of aprendicesActivos) {
       const registrosAprendiz = registrosDia.filter((aa) => aa.aprendiz_id === ap.id);

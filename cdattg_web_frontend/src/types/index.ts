@@ -598,6 +598,7 @@ export interface AsistenciaResponse {
   is_finished: boolean;
   observaciones?: string;
   cantidad_aprendices?: number;
+  aprendices?: AsistenciaAprendizResponse[];
 }
 
 export interface AsistenciaAprendizRequest {

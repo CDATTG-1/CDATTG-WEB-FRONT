@@ -27,6 +27,17 @@ import type {
   TipoObservacionAsistenciaItem,
 } from '../types';
 
+async function registrosPorSesion(sesiones: AsistenciaResponse[]) {
+  const map = new Map<number, AsistenciaAprendizResponse[]>();
+  await Promise.all(
+    sesiones.map(async (sesion) => {
+      const list = sesion.aprendices ?? (await apiService.getAsistenciaAprendices(sesion.id));
+      map.set(sesion.id, list);
+    }),
+  );
+  return map;
+}
+
 type BadgeColorAsistencia = 'green' | 'yellow' | 'gray';
 
 type FilaHistorial = {
@@ -361,13 +372,7 @@ export const AsistenciaHistorialFicha = () => {
         setAprendices(aprendicesRes.filter((a) => a.estado));
         setSesiones(sesionesRes);
 
-        const map = new Map<number, AsistenciaAprendizResponse[]>();
-        await Promise.all(
-          sesionesRes.map(async (sesion) => {
-            const list = await apiService.getAsistenciaAprendices(sesion.id);
-            if (!cancelled) map.set(sesion.id, list);
-          })
-        );
+        const map = await registrosPorSesion(sesionesRes);
         if (!cancelled) setAprendicesPorSesion(map);
       } catch (e: unknown) {
         if (!cancelled) {
@@ -628,13 +633,7 @@ export const AsistenciaHistorialFicha = () => {
         ]);
         setAprendices(aprendicesRes.filter((a) => a.estado));
         setSesiones(sesionesRes);
-        const map = new Map<number, AsistenciaAprendizResponse[]>();
-        await Promise.all(
-          sesionesRes.map(async (sesion) => {
-            const list = await apiService.getAsistenciaAprendices(sesion.id);
-            map.set(sesion.id, list);
-          })
-        );
+        const map = await registrosPorSesion(sesionesRes);
         setAprendicesPorSesion(map);
       }
     } catch (e: unknown) {
