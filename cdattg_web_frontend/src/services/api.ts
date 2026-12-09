@@ -1,6 +1,7 @@
 import axios, { AxiosError } from 'axios';
 import type { AxiosInstance } from 'axios';
 import { API_BASE_URL } from '../config/api';
+import { avisarSistemaCaido, esCaidaDelSistema } from '../pages/sistemaCaido';
 import type {
   LoginRequest,
   LoginResponse,
@@ -289,6 +290,9 @@ class ApiService {
     this.api.interceptors.response.use(
       (response) => response,
       (error: AxiosError) => {
+        if (esCaidaDelSistema(error)) {
+          avisarSistemaCaido();
+        }
         if (error.response?.status === 401) {
           const isLoginRequest = error.config?.url?.includes('/auth/login');
           if (!isLoginRequest) {
