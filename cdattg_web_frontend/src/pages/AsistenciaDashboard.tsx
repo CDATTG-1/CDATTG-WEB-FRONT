@@ -640,21 +640,24 @@ export const AsistenciaDashboard = () => {
   const fetchDashboard = useCallback(async () => {
     try {
       setError('');
-      const [res, casosRes] = await Promise.all([
-        apiService.getAsistenciaDashboard({
-          fecha,
-          sede_id: sedeId ? Number(sedeId) : undefined,
-          tipo_formacion: tipoFormacion || undefined,
-          jornada: jornadaFilter || undefined,
-        }),
-        apiService.getCasosBienestar({ dias: 30, min_fallas: 3 }).catch(() => ({ casos: [] })),
-      ]);
+      const res = await apiService.getAsistenciaDashboard({
+        fecha,
+        sede_id: sedeId ? Number(sedeId) : undefined,
+        tipo_formacion: tipoFormacion || undefined,
+      });
       setData(res);
       if (!jornadaInicializadaRef.current) {
         setJornadaFilter(jornadaInicialDesdeApi(res));
         jornadaInicializadaRef.current = true;
       }
-      setCasosBienestarCount(Array.isArray(casosRes?.casos) ? casosRes.casos.length : 0);
+      if (canViewBienestar) {
+        void apiService
+          .getCasosBienestar({ dias: 30, min_fallas: 3 })
+          .then((casosRes) => {
+            setCasosBienestarCount(Array.isArray(casosRes?.casos) ? casosRes.casos.length : 0);
+          })
+          .catch(() => setCasosBienestarCount(0));
+      }
     } catch (e: unknown) {
       const status = (e as { response?: { status?: number } }).response?.status;
       if (status === 403) {
@@ -665,7 +668,7 @@ export const AsistenciaDashboard = () => {
     } finally {
       setLoading(false);
     }
-  }, [fecha, sedeId, tipoFormacion, jornadaFilter]);
+  }, [fecha, sedeId, tipoFormacion, canViewBienestar]);
 
   useEffect(() => {
     let cancelled = false;
