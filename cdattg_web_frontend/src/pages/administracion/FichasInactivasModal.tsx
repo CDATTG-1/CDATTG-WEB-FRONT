@@ -11,7 +11,8 @@ import type { FichaCaracterizacionResponse } from '../../types';
 import { axiosErrorMessage } from '../../utils/httpError';
 import { FRASE_BORRAR_ACCESO, puedeConfirmarBorrar } from '../vigilancia/borrarAccesoFrase';
 import { guardarZipRespaldo } from '../vigilancia/guardarZipRespaldo';
-import { AvisoZipManual, btnZip } from '../vigilancia/BorrarAccesoZipUi';
+import { AvisoZipManual } from '../vigilancia/BorrarAccesoZipUi';
+import { avisoAccesoAviso, avisoAccesoError, avisoAccesoOk } from '../vigilancia/vigilanciaAccesoAvisos';
 
 export type FichaInactiva = {
   id: number;
@@ -85,14 +86,23 @@ export function FichasInactivasModal({ onCerrar }: Props) {
       const blob = await apiService.getFichasInactivasZip();
       if (blob.type.includes('json')) {
         setError('No se pudo armar el ZIP.');
+        avisoAccesoError('No se pudo armar el ZIP.');
         return;
       }
       const r = await guardarZipRespaldo(blob, 'fichas-inactivas.zip');
-      if (r === 'guardado') setDescargaOk(true);
-      else if (r === 'pendiente_confirmar') setZipPendiente(true);
-      else setError('Cancelaste el guardado. Vuelve a descargar y pulsa Guardar.');
+      if (r === 'guardado') {
+        setDescargaOk(true);
+        avisoAccesoOk('Copia ZIP lista', 'Ya puede borrar esas fichas.');
+      } else if (r === 'pendiente_confirmar') {
+        setZipPendiente(true);
+      } else {
+        setError('Cancelaste el guardado. Vuelve a descargar y pulsa Guardar.');
+        avisoAccesoAviso('ZIP cancelado', 'Si canceló Guardar, baje de nuevo la copia.');
+      }
     } catch (e: unknown) {
-      setError(axiosErrorMessage(e, 'No se pudo descargar el ZIP.'));
+      const msg = axiosErrorMessage(e, 'No se pudo descargar el ZIP.');
+      setError(msg);
+      avisoAccesoError(msg);
     }
   };
 
@@ -182,8 +192,8 @@ export function FichasInactivasModal({ onCerrar }: Props) {
                   <td className="px-3 py-2">{ficha.instructor || '—'}</td>
                   <td className="px-3 py-2 whitespace-nowrap">{ficha.fecha_inicio || '—'}</td>
                   <td className="px-3 py-2 whitespace-nowrap">{ficha.fecha_fin || '—'}</td>
-                  <td className="px-3 py-2">
-                    <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-600 dark:bg-gray-700 dark:text-gray-300">
+                  <td className="px-3 py-2 whitespace-nowrap">
+                    <span className="inline-block whitespace-nowrap rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-600 dark:bg-gray-700 dark:text-gray-300">
                       {ficha.origen}
                     </span>
                   </td>
@@ -210,7 +220,12 @@ export function FichasInactivasModal({ onCerrar }: Props) {
         <div className="shrink-0 space-y-3 border-t border-gray-200 bg-gray-50 px-5 py-4 dark:border-gray-700 dark:bg-gray-900/50">
           <div className="flex flex-wrap gap-2">
             {hay ? (
-              <button type="button" aria-pressed={descargaOk} className={btnZip(descargaOk)} onClick={() => void bajarZip()}>
+              <button
+                type="button"
+                aria-pressed={descargaOk}
+                className="rounded-lg bg-green-700 px-4 py-2 text-sm font-semibold text-white hover:bg-green-800"
+                onClick={() => void bajarZip()}
+              >
                 {descargaOk ? 'Copia ZIP lista' : 'Guardar copia ZIP'}
               </button>
             ) : null}
