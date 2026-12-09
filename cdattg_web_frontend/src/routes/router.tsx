@@ -1,6 +1,7 @@
 import { createElement } from 'react';
 import { createBrowserRouter } from 'react-router-dom';
 import { RouteLoadingFallback } from '../components/RouteLoadingFallback';
+import { PaginaErrorRuta, PaginaNoEncontrada } from '../pages/PaginaNoEncontrada';
 import { ProtectedLayout } from './layouts/ProtectedLayout';
 import { authRoutes } from './modules/auth.routes';
 import { homeRoutes } from './modules/home.routes';
@@ -34,6 +35,7 @@ export const appRouter = createBrowserRouter([
   ...authRoutes,
   {
     Component: ProtectedLayout,
+    errorElement: createElement(PaginaErrorRuta),
     hydrateFallbackElement: createElement(RouteLoadingFallback),
     children: [
       ...homeRoutes,
@@ -57,6 +59,7 @@ export const appRouter = createBrowserRouter([
       ...vigilanciaRoutes,
       ...permisosRoutes,
       ...administracionRoutes,
+      { path: '*', Component: PaginaNoEncontrada },
     ],
   },
 ]);
