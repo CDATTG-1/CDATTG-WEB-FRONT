@@ -23,7 +23,15 @@ function IconoAudifonos() {
   );
 }
 
-export function PaginaSistemaCaido() {
+export function cerrarSesionEIrAlLogin() {
+  localStorage.removeItem('token');
+  localStorage.removeItem('user');
+  localStorage.removeItem('user_roles');
+  localStorage.removeItem('user_permissions');
+  window.location.assign('/login');
+}
+
+export function PaginaSistemaCaido({ onReintentar }: { onReintentar?: () => void } = {}) {
   return (
     <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#04110c] px-4 py-8">
       <div className="pointer-events-none absolute -left-20 top-8 h-72 w-72 rounded-full bg-green-500/20 blur-3xl" />
@@ -48,7 +56,7 @@ export function PaginaSistemaCaido() {
           <button
             type="button"
             className="mt-6 inline-flex items-center gap-2 rounded-full bg-red-600 px-7 py-3 text-sm font-bold text-white shadow-lg shadow-red-900/40 hover:bg-red-500"
-            onClick={() => window.location.reload()}
+            onClick={() => (onReintentar ? onReintentar() : window.location.reload())}
           >
             <ArrowPathIcon className="h-5 w-5" aria-hidden />
             Reintentar

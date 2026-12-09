@@ -4,7 +4,7 @@
  * Solo guardo respuestas buenas: un 502 no debe quedar como “la app”.
  * Las reglas están en src/pwa/swCacheReglas.ts (pruebas).
  */
-const CACHE = 'cdattg-pantalla-v3';
+const CACHE = 'cdattg-pantalla-v4';
 
 globalThis.addEventListener('install', (event) => {
   event.waitUntil(
@@ -28,8 +28,10 @@ globalThis.addEventListener('fetch', (event) => {
 });
 
 async function responder(req) {
+  const url = new URL(req.url);
+  const esDocumento = req.mode === 'navigate' || url.pathname === '/' || url.pathname.endsWith('.html');
   try {
-    const net = await fetch(req);
+    const net = await fetch(req, esDocumento ? { cache: 'no-store' } : undefined);
     if (net.ok) {
       const cache = await caches.open(CACHE);
       await cache.put(req, net.clone());

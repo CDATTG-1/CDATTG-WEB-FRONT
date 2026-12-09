@@ -4,6 +4,7 @@
  * @author Cristian Deysdayr Jiménez
  */
 import { isRouteErrorResponse, Link, useRouteError } from 'react-router-dom';
+import { cerrarSesionEIrAlLogin, PaginaSistemaCaido } from './PaginaSistemaCaido';
 
 type ClaseFallo = 'no-encontrada' | 'version' | 'error';
 
@@ -62,22 +63,5 @@ export function PaginaErrorRuta() {
   const error = useRouteError();
   const clase = claseFalloRuta(error);
   if (clase === 'no-encontrada') return <PaginaNoEncontrada />;
-  if (clase === 'version') {
-    return (
-      <Cuerpo
-        codigo="404"
-        titulo="Esta pantalla no cargó"
-        texto="La aplicación se actualizó y esta pestaña quedó con una versión vieja. Recargue para continuar."
-        recargar
-      />
-    );
-  }
-  return (
-    <Cuerpo
-      codigo="Error"
-      titulo="No se pudo abrir esta pantalla"
-      texto="Ocurrió un fallo al mostrarla. Vuelva al inicio o recargue la página."
-      recargar
-    />
-  );
+  return <PaginaSistemaCaido onReintentar={cerrarSesionEIrAlLogin} />;
 }
