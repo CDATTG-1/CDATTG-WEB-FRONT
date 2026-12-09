@@ -15,6 +15,16 @@ type Recurso = {
   consumido_bytes: number;
 };
 
+type FichaInactivada = {
+  id: number;
+  ficha: string;
+  nombre: string;
+  programa: string;
+  sede: string;
+};
+
+type Vista = 'consumo' | 'inactivadas';
+
 function formatoBytes(bytes: number): string {
   if (!Number.isFinite(bytes) || bytes <= 0) return '0 MB';
   const mb = bytes / (1024 * 1024);
@@ -34,19 +44,26 @@ export function AdministracionAlmacenamientoPage() {
   const [error, setError] = useState('');
   const [actualizado, setActualizado] = useState('');
   const [recursos, setRecursos] = useState<Recurso[]>([]);
+  const [vista, setVista] = useState<Vista>('consumo');
+  const [fichas, setFichas] = useState<FichaInactivada[]>([]);
 
   const cargar = useCallback(async () => {
     setError('');
     try {
-      const data = await apiService.getAlmacenamiento();
-      setRecursos(data.recursos);
-      setActualizado(data.actualizado_en);
+      if (vista === 'inactivadas') {
+        const data = await apiService.getFichasInactivadas();
+        setFichas(data);
+      } else {
+        const data = await apiService.getAlmacenamiento();
+        setRecursos(data.recursos);
+        setActualizado(data.actualizado_en);
+      }
     } catch (e: unknown) {
-      setError(axiosErrorMessage(e, 'No se pudo leer el almacenamiento de Supabase.'));
+      setError(axiosErrorMessage(e, 'No se pudo leer el almacenamiento.'));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [vista]);
 
   useEffect(() => {
     if (!canManage) {
@@ -82,10 +99,55 @@ export function AdministracionAlmacenamientoPage() {
         </div>
       </div>
 
-      {error ? <p className="text-sm text-red-600">{error}</p> : null}
-      {loading ? <p className="text-sm text-gray-500">Leyendo el consumo actual…</p> : null}
+      <label className="block max-w-xs text-sm text-gray-700 dark:text-gray-200">
+        Ver
+        <select
+          className="mt-1 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 dark:border-gray-600 dark:bg-gray-900"
+          value={vista}
+          onChange={(e) => {
+            setLoading(true);
+            setVista(e.target.value as Vista);
+          }}
+        >
+          <option value="consumo">Consumo de Supabase</option>
+          <option value="inactivadas">Solo fichas inactivadas</option>
+        </select>
+      </label>
 
-      <div className="grid gap-4 md:grid-cols-3">
+      {error ? <p className="text-sm text-red-600">{error}</p> : null}
+      {loading ? <p className="text-sm text-gray-500">Cargando…</p> : null}
+
+      {vista === 'inactivadas' ? (
+        <section className="overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900">
+          <p className="border-b border-gray-200 px-4 py-3 text-sm text-gray-600 dark:border-gray-700 dark:text-gray-300">
+            {fichas.length} fichas inactivadas a mano. No incluye las que quedaron inactivas solo por la fecha.
+          </p>
+          <div className="overflow-x-auto">
+            <table className="min-w-full text-left text-sm">
+              <thead className="text-gray-500">
+                <tr>
+                  <th className="px-4 py-2 font-medium">Ficha</th>
+                  <th className="px-4 py-2 font-medium">Nombre</th>
+                  <th className="px-4 py-2 font-medium">Programa</th>
+                  <th className="px-4 py-2 font-medium">Sede</th>
+                </tr>
+              </thead>
+              <tbody>
+                {fichas.map((ficha) => (
+                  <tr key={ficha.id} className="border-t border-gray-100 dark:border-gray-800">
+                    <td className="px-4 py-2 font-medium text-gray-900 dark:text-gray-100">{ficha.ficha}</td>
+                    <td className="px-4 py-2 text-gray-700 dark:text-gray-200">{ficha.nombre || '—'}</td>
+                    <td className="px-4 py-2 text-gray-700 dark:text-gray-200">{ficha.programa || '—'}</td>
+                    <td className="px-4 py-2 text-gray-700 dark:text-gray-200">{ficha.sede || '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      ) : null}
+
+      {vista === 'consumo' ? <div className="grid gap-4 md:grid-cols-3">
         {recursos.map((recurso) => {
           const parte = porcentaje(recurso.consumido_bytes, recurso.incluido_bytes);
           return (
@@ -104,9 +166,9 @@ export function AdministracionAlmacenamientoPage() {
             </article>
           );
         })}
-      </div>
+      </div> : null}
 
-      {actualizado ? (
+      {vista === 'consumo' && actualizado ? (
         <p className="text-xs text-gray-500">Última lectura: {new Date(actualizado).toLocaleString()}</p>
       ) : null}
     </div>

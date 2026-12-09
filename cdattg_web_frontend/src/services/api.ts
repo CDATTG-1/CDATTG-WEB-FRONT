@@ -508,6 +508,13 @@ class ApiService {
     return response.data.data;
   }
 
+  async getFichasInactivadas(): Promise<{ id: number; ficha: string; nombre: string; programa: string; sede: string }[]> {
+    const response = await this.api.get<{
+      data: { id: number; ficha: string; nombre: string; programa: string; sede: string }[];
+    }>('/administracion/almacenamiento/fichas-inactivadas');
+    return response.data.data;
+  }
+
   async getConfiguracionAsistencia(): Promise<ConfiguracionAsistenciaItem> {
     const response = await this.api.get<{ data: ConfiguracionAsistenciaItem }>(
       '/administracion/configuracion-asistencia',
