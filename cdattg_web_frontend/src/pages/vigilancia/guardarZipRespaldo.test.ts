@@ -8,7 +8,7 @@ import { guardarZipRespaldo } from './guardarZipRespaldo';
 
 describe('guardarZipRespaldo', () => {
   it('sin ventana de guardar pide confirmar a mano', async () => {
-    const got = await guardarZipRespaldo(new Blob(['x']), 'a.zip');
+    const got = await guardarZipRespaldo('a.zip', async () => new Blob(['x']));
     expect(got).toBe('pendiente_confirmar');
   });
 });

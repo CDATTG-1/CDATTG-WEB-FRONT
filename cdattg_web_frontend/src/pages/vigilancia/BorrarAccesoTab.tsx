@@ -61,17 +61,23 @@ export function BorrarAccesoTab() {
   const bajarZip = async () => {
     setError(''); setDescargaOk(false); setZipPendiente(false);
     try {
-      const blob = await apiService.accesoZipRegistros(paramsBorrar(regionalId, sedeId, fechaDesde, fechaHasta));
-      if (blob.type.includes('json')) {
-        setError('No se pudo armar el ZIP.');
-        avisoAccesoError('No se pudo armar el ZIP.');
-        return;
-      }
-      const r = await guardarZipRespaldo(blob, 'registros-acceso-porteria.zip');
+      const r = await guardarZipRespaldo('registros-acceso-porteria.zip', async () => {
+        const blob = await apiService.accesoZipRegistros(paramsBorrar(regionalId, sedeId, fechaDesde, fechaHasta));
+        if (blob.type.includes('json')) {
+          throw new Error('No se pudo armar el ZIP.');
+        }
+        return blob;
+      });
       if (r === 'guardado') {
         setDescargaOk(true);
         avisoAccesoOk('Copia ZIP lista', 'Ya puede borrar esas visitas.');
-      } else if (r === 'pendiente_confirmar') setZipPendiente(true);
+      } else if (r === 'pendiente_confirmar') {
+        setZipPendiente(true);
+        avisoAccesoAviso(
+          'ZIP descargado',
+          'Quedó en la carpeta Descargas. Márque la casilla cuando ya lo haya guardado.',
+        );
+      }
       else {
         setError('Cancelaste el guardado. Vuelve a descargar y pulsa Guardar.');
         avisoAccesoAviso('ZIP cancelado', 'Si canceló Guardar, baje de nuevo la copia.');

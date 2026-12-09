@@ -35,7 +35,9 @@ function esMensajeErrorInterno(msg: string): boolean {
   return (
     MENSAJES_GENERICOS_FALLBACK.has(lower) ||
     lower.includes('.catch is not a function') ||
-    lower.includes('swal.fire')
+    lower.includes('swal.fire') ||
+    lower.includes('showsavefilepicker') ||
+    lower.includes('user activation required')
   );
 }
 

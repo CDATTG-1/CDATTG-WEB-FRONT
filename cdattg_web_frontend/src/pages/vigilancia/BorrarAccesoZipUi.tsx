@@ -19,7 +19,7 @@ export function AvisoZipManual({ descargaOk, zipPendiente, onMarcar }: Props) {
   return (
     <label className={FILA_CHK}>
       <input type="checkbox" onChange={(e) => onMarcar(e.target.checked)} />
-      <span>Ya guardé el ZIP. Si cancelé Guardar, no marco esto.</span>
+      <span>Ya guardé el ZIP que quedó en Descargas. Si cancelé, no marco esto.</span>
     </label>
   );
 }
