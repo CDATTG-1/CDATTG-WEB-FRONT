@@ -1,10 +1,13 @@
 /**
- * Ventana para ver las fichas inactivas, guardar el ZIP y archivarlas después.
+ * Ventana para ver las fichas inactivas, editarlas, guardar el ZIP y archivarlas.
  *
  * @author Cristian Deysdayr Jiménez
  */
 import { useEffect, useState } from 'react';
+import { DocumentTextIcon, PencilSquareIcon, XMarkIcon } from '@heroicons/react/24/outline';
+import { FichaFormModal } from '../../components/FichaFormModal';
 import { apiService } from '../../services/api';
+import type { FichaCaracterizacionResponse } from '../../types';
 import { axiosErrorMessage } from '../../utils/httpError';
 import { FRASE_BORRAR_ACCESO, puedeConfirmarBorrar } from '../vigilancia/borrarAccesoFrase';
 import { guardarZipRespaldo } from '../vigilancia/guardarZipRespaldo';
@@ -29,8 +32,20 @@ type Props = Readonly<{
   onCerrar: () => void;
 }>;
 
+const COLUMNAS = ['Ficha', 'Nombre', 'Tipo', 'Programa', 'Sede', 'Jornada', 'Instructor', 'Inicio', 'Fin', 'Origen', 'Editar'] as const;
+
+function fichaParaEditar(ficha: FichaInactiva): FichaCaracterizacionResponse {
+  return {
+    id: ficha.id,
+    ficha: ficha.ficha,
+    nombre: ficha.nombre,
+    status: false,
+    cantidad_aprendices: 0,
+  };
+}
+
 /**
- * Muestro las fichas inactivas y dejo borrarlas solo si el ZIP quedó guardado.
+ * Muestro las fichas inactivas, dejo editarlas y borrarlas solo si el ZIP quedó guardado.
  */
 export function FichasInactivasModal({ onCerrar }: Props) {
   const [fichas, setFichas] = useState<FichaInactiva[]>([]);
@@ -43,6 +58,7 @@ export function FichasInactivasModal({ onCerrar }: Props) {
   const [c1, setC1] = useState('');
   const [c2, setC2] = useState('');
   const [enviando, setEnviando] = useState(false);
+  const [editando, setEditando] = useState<FichaCaracterizacionResponse | null>(null);
 
   const cargar = async () => {
     setLoading(true);
@@ -111,57 +127,87 @@ export function FichasInactivasModal({ onCerrar }: Props) {
   const listo = puedeConfirmarBorrar(c1, c2);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <div
-        role="dialog"
-        aria-modal="true"
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+      <button
+        type="button"
+        className="absolute inset-0 z-0 bg-black/50 backdrop-blur-[1px]"
+        aria-label="Cerrar ventana"
+        onClick={onCerrar}
+      />
+      <dialog
+        open
+        className="relative z-10 m-0 flex max-h-[92vh] w-full max-w-6xl flex-col overflow-hidden rounded-xl border border-gray-200 bg-white p-0 shadow-2xl dark:border-gray-700 dark:bg-gray-800"
         aria-labelledby="titulo-fichas-inactivas"
-        className="flex max-h-[90vh] w-full max-w-6xl flex-col rounded-xl bg-white shadow-xl dark:bg-gray-900"
       >
-        <header className="flex items-start justify-between gap-3 border-b border-gray-200 px-4 py-3 dark:border-gray-700">
-          <div>
-            <h2 id="titulo-fichas-inactivas" className="text-lg font-semibold text-gray-900 dark:text-gray-100">
-              Fichas inactivas
-            </h2>
-            <p className="text-sm text-gray-600 dark:text-gray-300">
+        <div className="flex shrink-0 items-start justify-between gap-3 border-b border-gray-200 px-5 py-4 dark:border-gray-700">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <DocumentTextIcon className="h-6 w-6 shrink-0 text-primary-600 dark:text-primary-400" aria-hidden />
+              <h2 id="titulo-fichas-inactivas" className="text-lg font-bold text-gray-900 dark:text-white sm:text-xl">
+                Fichas inactivas
+              </h2>
+            </div>
+            <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
               {loading ? 'Cargando…' : `${fichas.length} fichas. Incluye las apagadas a mano y las que vencieron por fecha.`}
             </p>
           </div>
-          <button type="button" className="rounded-lg border px-3 py-1 text-sm" onClick={onCerrar}>
-            Cerrar
+          <button
+            type="button"
+            onClick={onCerrar}
+            className="shrink-0 rounded-lg p-2 text-gray-500 transition-colors hover:bg-gray-100 dark:hover:bg-gray-700"
+            aria-label="Cerrar"
+          >
+            <XMarkIcon className="h-5 w-5" />
           </button>
-        </header>
+        </div>
 
         <div className="min-h-0 flex-1 overflow-auto">
           <table className="min-w-full text-left text-sm">
-            <thead className="sticky top-0 bg-gray-50 text-gray-500 dark:bg-gray-800">
+            <thead className="sticky top-0 bg-gray-50 text-xs uppercase tracking-wide text-gray-500 dark:bg-gray-900/60 dark:text-gray-400">
               <tr>
-                {['Ficha', 'Nombre', 'Tipo', 'Programa', 'Sede', 'Jornada', 'Instructor', 'Inicio', 'Fin', 'Origen', 'Horas'].map((col) => (
-                  <th key={col} className="px-3 py-2 font-medium">{col}</th>
+                {COLUMNAS.map((col) => (
+                  <th key={col} className="px-3 py-3 font-medium">{col}</th>
                 ))}
               </tr>
             </thead>
             <tbody>
               {fichas.map((ficha) => (
-                <tr key={ficha.id} className="border-t border-gray-100 dark:border-gray-800">
-                  <td className="px-3 py-2 font-medium">{ficha.ficha}</td>
+                <tr key={ficha.id} className="border-t border-gray-100 text-gray-700 dark:border-gray-700 dark:text-gray-200">
+                  <td className="px-3 py-2 font-mono font-semibold text-primary-800 dark:text-primary-200">{ficha.ficha}</td>
                   <td className="px-3 py-2">{ficha.nombre || '—'}</td>
                   <td className="px-3 py-2">{ficha.tipo || '—'}</td>
                   <td className="px-3 py-2">{ficha.programa || '—'}</td>
                   <td className="px-3 py-2">{ficha.sede || '—'}</td>
                   <td className="px-3 py-2">{ficha.jornada || '—'}</td>
                   <td className="px-3 py-2">{ficha.instructor || '—'}</td>
-                  <td className="px-3 py-2">{ficha.fecha_inicio || '—'}</td>
-                  <td className="px-3 py-2">{ficha.fecha_fin || '—'}</td>
-                  <td className="px-3 py-2">{ficha.origen}</td>
-                  <td className="px-3 py-2">{ficha.total_horas || '—'}</td>
+                  <td className="px-3 py-2 whitespace-nowrap">{ficha.fecha_inicio || '—'}</td>
+                  <td className="px-3 py-2 whitespace-nowrap">{ficha.fecha_fin || '—'}</td>
+                  <td className="px-3 py-2">
+                    <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-600 dark:bg-gray-700 dark:text-gray-300">
+                      {ficha.origen}
+                    </span>
+                  </td>
+                  <td className="px-3 py-2">
+                    <button
+                      type="button"
+                      className="inline-flex items-center gap-1 rounded-lg p-2 text-gray-500 transition-colors hover:bg-gray-100 hover:text-primary-600 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-primary-400"
+                      title="Editar ficha"
+                      onClick={() => setEditando(fichaParaEditar(ficha))}
+                    >
+                      <PencilSquareIcon className="h-5 w-5" />
+                      <span className="text-sm">Editar</span>
+                    </button>
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
+          {!loading && fichas.length === 0 ? (
+            <p className="px-5 py-10 text-center text-sm text-gray-500 dark:text-gray-400">No hay fichas inactivas.</p>
+          ) : null}
         </div>
 
-        <footer className="space-y-3 border-t border-gray-200 px-4 py-3 dark:border-gray-700">
+        <div className="shrink-0 space-y-3 border-t border-gray-200 bg-gray-50 px-5 py-4 dark:border-gray-700 dark:bg-gray-900/50">
           <div className="flex flex-wrap gap-2">
             {hay ? (
               <button type="button" aria-pressed={descargaOk} className={btnZip(descargaOk)} onClick={() => void bajarZip()}>
@@ -177,18 +223,18 @@ export function FichasInactivasModal({ onCerrar }: Props) {
           <AvisoZipManual descargaOk={descargaOk} zipPendiente={zipPendiente} onMarcar={setDescargaOk} />
           {paso === 1 ? (
             <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 dark:border-amber-700 dark:bg-amber-950/40">
-              <p className="text-sm">
+              <p className="text-sm text-gray-800 dark:text-gray-100">
                 Se van a archivar <strong>{fichas.length}</strong> fichas inactivas. Las personas siguen en el sistema.
               </p>
               <div className="mt-3 flex flex-wrap gap-2">
                 <button type="button" className="btn-primary" onClick={() => setPaso(2)}>Continuar</button>
-                <button type="button" className="rounded-lg border px-4 py-2 text-sm" onClick={() => setPaso(0)}>Cancelar</button>
+                <button type="button" className="btn-secondary" onClick={() => setPaso(0)}>Cancelar</button>
               </div>
             </div>
           ) : null}
           {paso === 2 ? (
             <div className="rounded-xl border border-red-300 bg-red-50 p-4 dark:border-red-800 dark:bg-red-950/40">
-              <p className="text-sm">Escribe <strong>{FRASE_BORRAR_ACCESO}</strong> en las dos cajas.</p>
+              <p className="text-sm text-gray-800 dark:text-gray-100">Escribe <strong>{FRASE_BORRAR_ACCESO}</strong> en las dos cajas.</p>
               <div className="mt-3 grid gap-2 sm:grid-cols-2">
                 <input className="input-field" aria-label="Primera palabra ELIMINAR" value={c1} onChange={(e) => setC1(e.target.value)} placeholder={FRASE_BORRAR_ACCESO} />
                 <input className="input-field" aria-label="Segunda palabra ELIMINAR" value={c2} onChange={(e) => setC2(e.target.value)} placeholder={FRASE_BORRAR_ACCESO} />
@@ -197,14 +243,25 @@ export function FichasInactivasModal({ onCerrar }: Props) {
                 <button type="button" className="btn-primary" disabled={!listo || enviando} onClick={() => void eliminar()}>
                   {enviando ? 'Eliminando…' : 'Eliminar'}
                 </button>
-                <button type="button" className="rounded-lg border px-4 py-2 text-sm" disabled={enviando} onClick={() => setPaso(0)}>Cancelar</button>
+                <button type="button" className="btn-secondary" disabled={enviando} onClick={() => setPaso(0)}>Cancelar</button>
               </div>
             </div>
           ) : null}
-          {error ? <p className="text-sm text-red-600">{error}</p> : null}
-          {ok ? <p className="text-sm text-green-700">{ok}</p> : null}
-        </footer>
-      </div>
+          {error ? <p className="text-sm text-red-600 dark:text-red-300">{error}</p> : null}
+          {ok ? <p className="text-sm text-green-700 dark:text-green-300">{ok}</p> : null}
+        </div>
+      </dialog>
+
+      <FichaFormModal
+        open={editando !== null}
+        onClose={() => setEditando(null)}
+        editing={editando}
+        onSaved={() => {
+          setEditando(null);
+          void cargar();
+        }}
+        inputIdPrefix="fichas-inactivas"
+      />
     </div>
   );
 }
