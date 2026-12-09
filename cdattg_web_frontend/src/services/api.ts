@@ -508,10 +508,55 @@ class ApiService {
     return response.data.data;
   }
 
-  async getFichasInactivadas(): Promise<{ id: number; ficha: string; nombre: string; programa: string; sede: string }[]> {
+  async getFichasInactivas(): Promise<{
+    id: number;
+    ficha: string;
+    nombre: string;
+    tipo: string;
+    programa: string;
+    sede: string;
+    jornada: string;
+    instructor: string;
+    fecha_inicio: string;
+    fecha_fin: string;
+    origen: string;
+    total_horas: string;
+  }[]> {
     const response = await this.api.get<{
-      data: { id: number; ficha: string; nombre: string; programa: string; sede: string }[];
-    }>('/administracion/almacenamiento/fichas-inactivadas');
+      data: {
+        id: number;
+        ficha: string;
+        nombre: string;
+        tipo: string;
+        programa: string;
+        sede: string;
+        jornada: string;
+        instructor: string;
+        fecha_inicio: string;
+        fecha_fin: string;
+        origen: string;
+        total_horas: string;
+      }[];
+    }>('/administracion/almacenamiento/fichas-inactivas');
+    return response.data.data;
+  }
+
+  async getFichasInactivasZip(): Promise<Blob> {
+    const response = await this.api.get<Blob>('/administracion/almacenamiento/fichas-inactivas/zip', {
+      responseType: 'blob',
+    });
+    return response.data;
+  }
+
+  async borrarFichasInactivas(data: {
+    descarga_ok: boolean;
+    confirmacion_1: string;
+    confirmacion_2: string;
+  }): Promise<{ eliminadas: number }> {
+    const response = await this.api.post<{ data: { eliminadas: number } }>(
+      '/administracion/almacenamiento/fichas-inactivas/borrar',
+      data,
+    );
     return response.data.data;
   }
 
