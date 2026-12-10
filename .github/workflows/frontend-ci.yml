@@ -1,0 +1,31 @@
+name: Frontend validation
+
+on:
+  push:
+    paths:
+      - '.github/workflows/frontend-ci.yml'
+      - 'cdattg_web_frontend/**'
+  pull_request:
+    paths:
+      - '.github/workflows/frontend-ci.yml'
+      - 'cdattg_web_frontend/**'
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: cdattg_web_frontend/package-lock.json
+      - name: Install frontend dependencies
+        working-directory: cdattg_web_frontend
+        run: npm ci
+      - name: Run frontend tests
+        working-directory: cdattg_web_frontend
+        run: npm test
+      - name: Build frontend
+        working-directory: cdattg_web_frontend
+        run: npm run build

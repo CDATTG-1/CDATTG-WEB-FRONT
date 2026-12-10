@@ -74,6 +74,7 @@ src/
 - ✅ Rutas protegidas
 - ✅ Diseño responsive con Tailwind CSS
 - ✅ Gestión de Personas (CRUD completo)
+- ✅ LMS por ficha para publicación, entrega, calificación e historial
 - ✅ Paginación
 - ✅ Manejo de errores
 - ✅ Interfaz limpia y moderna
@@ -86,3 +87,12 @@ El sistema utiliza JWT para autenticación. El token se almacena en `localStorag
 
 - Asegúrate de que el backend esté corriendo en `http://localhost:8080`
 - El backend debe tener CORS configurado para permitir peticiones desde el frontend
+
+## Pruebas
+
+```bash
+npm test
+npm run build
+```
+
+Las pruebas y el build se ejecutan automáticamente en GitHub Actions para cambios del frontend.
