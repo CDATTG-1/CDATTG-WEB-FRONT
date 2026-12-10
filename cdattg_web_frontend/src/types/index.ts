@@ -810,6 +810,35 @@ export interface AsistenciaAnalisisResponse {
   };
 }
 
+/** Informe semanal de toma: semana anterior, de lunes a sábado. */
+export interface InformeSemanalFicha {
+  numero: string;
+  jornada: string;
+  pct: number;
+}
+
+export interface InformeSemanalGrupo {
+  programa: string;
+  fichas: InformeSemanalFicha[];
+}
+
+export interface InformeSemanalCorreo {
+  id: number;
+  correo: string;
+}
+
+export interface InformeSemanalResponse {
+  desde: string;
+  hasta: string;
+  total_activas: number;
+  tomaron: InformeSemanalGrupo[];
+  mejorar: InformeSemanalGrupo[];
+  casi_no: InformeSemanalGrupo[];
+  correos: InformeSemanalCorreo[];
+  correo_listo: boolean;
+  ultimo_envio: string | null;
+}
+
 /** Historial de ingresos/salidas de aprendices en una ficha (panel analítico). */
 export interface AnalisisRegistrosAprendizResponse {
   ficha_id: number;

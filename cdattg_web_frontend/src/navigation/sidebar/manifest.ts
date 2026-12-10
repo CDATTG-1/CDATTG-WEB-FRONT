@@ -242,6 +242,14 @@ export const SIDEBAR_MANIFEST: SidebarManifestItem[] = [
   },
   {
     section: 'Asistencia',
+    path: asistenciaPaths.informeSemanal,
+    label: 'Informe semanal',
+    permission: null,
+    rolesRequired: ['SUPER ADMINISTRADOR', 'ADMINISTRADOR', 'COORDINADOR', ...ROLES_FORMACION],
+    iconKey: 'asistencia/informe-semanal',
+  },
+  {
+    section: 'Asistencia',
     path: asistenciaPaths.index,
     label: 'Reporte de asistencia',
     permission: null,

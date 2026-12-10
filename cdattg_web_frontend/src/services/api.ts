@@ -42,6 +42,8 @@ import type {
   AsistenciaDashboardResponse,
   DashboardResumenResponse,
   AsistenciaAnalisisResponse,
+  InformeSemanalResponse,
+  InformeSemanalCorreo,
   AnalisisRegistrosAprendizResponse,
   AnalisisExplorarFichasResponse,
   AnalisisAprendicesFichaResponse,
@@ -1197,6 +1199,26 @@ class ApiService {
   }): Promise<AsistenciaAnalisisResponse> {
     const response = await this.api.get<AsistenciaAnalisisResponse>('/stats/asistencia-analisis', { params });
     return response.data;
+  }
+
+  /** Informe de la semana anterior (lunes a sábado) y correos que lo reciben. */
+  async getInformeSemanal(): Promise<InformeSemanalResponse> {
+    const response = await this.api.get<InformeSemanalResponse>('/asistencia/informe-semanal');
+    return response.data;
+  }
+
+  async crearCorreoInformeSemanal(correo: string): Promise<InformeSemanalCorreo> {
+    const response = await this.api.post<InformeSemanalCorreo>('/asistencia/informe-semanal/correos', { correo });
+    return response.data;
+  }
+
+  async actualizarCorreoInformeSemanal(id: number, correo: string): Promise<InformeSemanalCorreo> {
+    const response = await this.api.put<InformeSemanalCorreo>(`/asistencia/informe-semanal/correos/${id}`, { correo });
+    return response.data;
+  }
+
+  async eliminarCorreoInformeSemanal(id: number): Promise<void> {
+    await this.api.delete(`/asistencia/informe-semanal/correos/${id}`);
   }
 
   /** Historial de ingresos/salidas por aprendiz en una ficha (panel analítico). */

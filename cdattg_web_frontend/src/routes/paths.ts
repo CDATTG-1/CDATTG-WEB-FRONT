@@ -82,6 +82,7 @@ export const asistenciaPaths = {
   sesionesSinAsistenciaTomada: '/asistencia/sesiones-sin-asistencia-tomada',
   cargaRetroactiva: '/asistencia/carga-retroactiva',
   analisis: '/asistencia/analisis',
+  informeSemanal: '/asistencia/informe-semanal',
 } as const;
 
 export type BienestarCasosQuery = {

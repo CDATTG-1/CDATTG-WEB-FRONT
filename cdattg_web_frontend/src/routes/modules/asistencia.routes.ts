@@ -95,5 +95,13 @@ export const asistenciaRoutes: RouteObject = {
         return { Component: PanelAnaliticoAsistenciaPage };
       },
     },
+    {
+      path: 'informe-semanal',
+      handle: { breadcrumb: { label: 'Informe semanal' } },
+      lazy: async () => {
+        const { InformeSemanalPage } = await import('../../pages/asistencia/InformeSemanalPage');
+        return { Component: InformeSemanalPage };
+      },
+    },
   ],
 };
