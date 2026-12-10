@@ -25,6 +25,7 @@ import { administracionRoutes } from './modules/administracion.routes';
 import { aprendizRoutes } from './modules/aprendiz.routes';
 import { bibliotecaRoutes } from './modules/biblioteca.routes';
 import { complementariosRoutes } from './modules/complementarios.routes';
+import { lmsRoutes } from './modules/lms.routes';
 
 /**
  * Árbol de rutas (React Router v7 data router).
@@ -58,6 +59,7 @@ export const appRouter = createBrowserRouter([
       ...infraestructuraRoutes,
       ...vigilanciaRoutes,
       ...permisosRoutes,
+      lmsRoutes,
       ...administracionRoutes,
       { path: '*', Component: PaginaNoEncontrada },
     ],

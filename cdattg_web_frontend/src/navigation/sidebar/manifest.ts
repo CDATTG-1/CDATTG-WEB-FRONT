@@ -23,6 +23,7 @@ import {
    complementariosPaths,
    carnetPaths,
    carnetPerdidaPaths,
+   lmsPaths,
  } from '../../routes/paths';
 import type { SidebarManifestItem } from './types';
 
@@ -297,6 +298,24 @@ export const SIDEBAR_MANIFEST: SidebarManifestItem[] = [
     permission: null,
     rolesRequired: ['SUPER ADMINISTRADOR', 'ADMINISTRADOR', 'COORDINADOR', 'FPI'],
     iconKey: 'complementarios',
+  },
+
+  // —— LMS ——
+  {
+    section: 'LMS',
+    path: lmsPaths.aulas,
+    label: 'Mis aulas',
+    permission: 'VER LMS',
+    rolesRequired: ['SUPER ADMINISTRADOR', 'ADMINISTRADOR', 'COORDINADOR', 'INSTRUCTOR', 'APRENDIZ'],
+    iconKey: 'lms',
+  },
+  {
+    section: 'LMS',
+    path: lmsPaths.auditoria,
+    label: 'Auditoría LMS',
+    permission: 'VER LMS',
+    rolesRequired: ['SUPER ADMINISTRADOR'],
+    iconKey: 'lms',
   },
 
   // —— Bienestar ——
