@@ -8,12 +8,15 @@ import {
 import { apiService } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import { axiosErrorMessage } from '../../utils/httpError';
-import { hoyISOColombia, formatNumero } from '../../utils/formatFecha';
+import { hoyISOColombia, formatFechaVista, formatNumero } from '../../utils/formatFecha';
 import type { AsistenciaAnalisisResponse, RegionalItem, SedeItem } from '../../types';
 import { KpiCard } from '../../components/dashboard/KpiCard';
 import { CumplimientoDetalleFicha } from './CumplimientoDetalleFicha';
 import { RegistrosAprendizPanel } from './RegistrosAprendizPanel';
 import { PanelAnaliticoFiltros, type FiltrosAplicados } from './PanelAnaliticoFiltros';
+import { cargoGeneradorDesdeRoles } from '../bienestar/alertas-consecutivas/oficioSenaAlertasTexto';
+import { generarOficioCumplimientoPdf } from './oficioCumplimientoPdf';
+import { armarInformeCumplimiento, periodoOficio } from './oficioCumplimientoTexto';
 
 const DIAS_SEMANA = [
   { id: 0, label: 'Todos' },
@@ -82,7 +85,7 @@ function pctBarClass(pct: number): string {
 }
 
 export function PanelAnaliticoAsistenciaPage() {
-  const { roles } = useAuth();
+  const { roles, user } = useAuth();
   const esCoordinador = roles.includes('COORDINADOR');
   const esAdmin =
     roles.includes('SUPER ADMINISTRADOR') || roles.includes('ADMINISTRADOR');
@@ -99,6 +102,8 @@ export function PanelAnaliticoAsistenciaPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [fichaDetalleAbierta, setFichaDetalleAbierta] = useState<number | null>(null);
+  const [oficioGenerando, setOficioGenerando] = useState(false);
+  const [oficioError, setOficioError] = useState('');
   const bloqueARef = useRef<HTMLElement>(null);
   const requestIdRef = useRef(0);
 
@@ -298,20 +303,61 @@ export function PanelAnaliticoAsistenciaPage() {
       </section>
 
       <section className="space-y-4">
-        <div className="flex items-center gap-2">
-          <ClipboardDocumentListIcon className="w-5 h-5 text-primary-600" aria-hidden />
-          <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
-            B — Cumplimiento de toma de asistencia por ficha
-            <span className="ml-2 text-sm font-medium text-gray-500 dark:text-gray-400">
-              ({loading ? '…' : formatNumero(data?.cumplimiento.items.length ?? 0)} fichas)
-            </span>
-          </h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <ClipboardDocumentListIcon className="w-5 h-5 text-primary-600" aria-hidden />
+            <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
+              B — Cumplimiento de toma de asistencia por ficha
+              <span className="ml-2 text-sm font-medium text-gray-500 dark:text-gray-400">
+                ({loading ? '…' : formatNumero(data?.cumplimiento.items.length ?? 0)} fichas)
+              </span>
+            </h2>
+          </div>
+          <button
+            type="button"
+            disabled={loading || oficioGenerando || (data?.cumplimiento.items.length ?? 0) === 0}
+            onClick={() => {
+              if (!data || !user) {
+                setOficioError('No hay sesión activa para firmar el oficio.');
+                return;
+              }
+              const activas = new Set(
+                data.hora_toma.detalle_por_ficha.filter((fila) => fila.ficha_activa).map((fila) => fila.ficha_id),
+              );
+              const informe = armarInformeCumplimiento(
+                data.cumplimiento.items.map((item) => ({
+                  fichaNumero: item.ficha_numero,
+                  programaNombre: item.programa_nombre,
+                  jornadaNombre: item.jornada_nombre,
+                  pct: item.pct_cumplimiento,
+                  activa: activas.has(item.ficha_id),
+                })),
+              );
+              setOficioError('');
+              setOficioGenerando(true);
+              const desde = formatFechaVista(data.fecha_desde);
+              const hasta = formatFechaVista(data.fecha_hasta);
+              void generarOficioCumplimientoPdf({
+                informe,
+                periodo: periodoOficio(aplicados.historico, desde, hasta),
+                generadorNombre: user.full_name?.trim() || user.email,
+                generadorCargo: cargoGeneradorDesdeRoles(roles),
+                fechaOficioIso: hoyISOColombia(),
+              })
+                .catch(() => setOficioError('No fue posible generar el oficio PDF.'))
+                .finally(() => setOficioGenerando(false));
+            }}
+            className="px-3 py-2 rounded-lg border border-primary-600 text-sm font-medium text-primary-700 hover:bg-primary-50 disabled:opacity-50 dark:text-primary-300 dark:hover:bg-primary-900/30"
+          >
+            {oficioGenerando ? 'Generando oficio…' : 'Oficio PDF'}
+          </button>
         </div>
         <p className="text-sm text-gray-500 dark:text-gray-400">
           {aplicados.historico
             ? 'Días son los de formación desde que empezó cada ficha hasta la fecha Hasta. Con sesión son los días en los que sí se tomó asistencia.'
             : 'Días y con sesión son los del rango Desde y Hasta. El porcentaje es cuántos de esos días de formación sí tuvieron toma.'}
         </p>
+        {oficioError ? <p className="text-sm text-red-600 dark:text-red-400">{oficioError}</p> : null}
         <div className="card overflow-x-auto">
           <table className="min-w-full text-sm divide-y divide-gray-200 dark:divide-gray-700">
             <thead className="bg-gray-50 dark:bg-gray-800/50">
