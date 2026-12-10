@@ -1184,6 +1184,7 @@ class ApiService {
   async getAsistenciaAnalisis(params?: {
     fecha_desde?: string;
     fecha_hasta?: string;
+    historico?: boolean;
     regional_id?: number;
     sede_id?: number;
     jornada?: string;
@@ -1192,6 +1193,7 @@ class ApiService {
     estado_ficha?: 'activas' | 'inactivas' | 'todas';
     aprendiz_id?: number;
     dia_semana_id?: number;
+    semana?: string;
   }): Promise<AsistenciaAnalisisResponse> {
     const response = await this.api.get<AsistenciaAnalisisResponse>('/stats/asistencia-analisis', { params });
     return response.data;

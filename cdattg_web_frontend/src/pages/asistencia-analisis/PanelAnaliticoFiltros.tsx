@@ -7,6 +7,7 @@ export type EstadoFicha = 'activas' | 'inactivas' | 'todas';
 export type FiltrosAplicados = {
   fechaDesde: string;
   fechaHasta: string;
+  historico: boolean;
   jornada: string;
   tipoFormacion: string;
   fichaBusqueda: string;
@@ -65,9 +66,18 @@ export function PanelAnaliticoFiltros({
             id="analisis-desde"
             type="date"
             value={draft.fechaDesde}
+            disabled={draft.historico}
             onChange={(e) => setDraft((p) => ({ ...p, fechaDesde: e.target.value }))}
             className={fieldCls}
           />
+          <label className="mt-2 flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+            <input
+              type="checkbox"
+              checked={draft.historico}
+              onChange={(e) => setDraft((p) => ({ ...p, historico: e.target.checked }))}
+            />
+            Desde histórico
+          </label>
         </div>
         <div>
           <label htmlFor="analisis-hasta" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">

@@ -36,6 +36,7 @@ function filtrosIniciales(): FiltrosAplicados {
   return {
     fechaDesde: defaultDesde(),
     fechaHasta: hoyISOColombia(),
+    historico: false,
     jornada: '',
     tipoFormacion: '',
     fichaBusqueda: '',
@@ -43,6 +44,35 @@ function filtrosIniciales(): FiltrosAplicados {
     regionalId: '',
     sedeId: '',
   };
+}
+
+function isoLocal(d: Date): string {
+  const mes = String(d.getMonth() + 1).padStart(2, '0');
+  const dia = String(d.getDate()).padStart(2, '0');
+  return `${d.getFullYear()}-${mes}-${dia}`;
+}
+
+function lunesDe(fecha: Date): Date {
+  const d = new Date(fecha.getFullYear(), fecha.getMonth(), fecha.getDate());
+  const dia = d.getDay();
+  const delta = dia === 0 ? 6 : dia - 1;
+  d.setDate(d.getDate() - delta);
+  return d;
+}
+
+function semanasAnteriores(cantidad: number): { value: string; label: string }[] {
+  const esta = lunesDe(new Date());
+  const fmt = (d: Date) =>
+    d.toLocaleDateString('es-CO', { day: 'numeric', month: 'short', year: 'numeric' });
+  const out: { value: string; label: string }[] = [];
+  for (let i = 1; i <= cantidad; i++) {
+    const lunes = new Date(esta);
+    lunes.setDate(esta.getDate() - 7 * i);
+    const domingo = new Date(lunes);
+    domingo.setDate(lunes.getDate() + 6);
+    out.push({ value: isoLocal(lunes), label: `${fmt(lunes)} – ${fmt(domingo)}` });
+  }
+  return out;
 }
 
 function pctBarClass(pct: number): string {
@@ -58,8 +88,10 @@ export function PanelAnaliticoAsistenciaPage() {
     roles.includes('SUPER ADMINISTRADOR') || roles.includes('ADMINISTRADOR');
   const puedeFiltrarInstitucional = esAdmin && !esCoordinador;
 
+  const opcionesSemana = useMemo(() => semanasAnteriores(16), []);
   const [draft, setDraft] = useState<FiltrosAplicados>(filtrosIniciales);
   const [aplicados, setAplicados] = useState<FiltrosAplicados>(filtrosIniciales);
+  const [semana, setSemana] = useState(opcionesSemana[0]?.value ?? '');
   const [diaSemanaId, setDiaSemanaId] = useState(0);
   const [regionales, setRegionales] = useState<RegionalItem[]>([]);
   const [sedes, setSedes] = useState<SedeItem[]>([]);
@@ -87,7 +119,7 @@ export function PanelAnaliticoAsistenciaPage() {
       });
   }, [puedeFiltrarInstitucional]);
 
-  const load = useCallback(async (f: FiltrosAplicados) => {
+  const load = useCallback(async (f: FiltrosAplicados, semanaElegida: string) => {
     const reqId = ++requestIdRef.current;
     setLoading(true);
     setError('');
@@ -95,12 +127,14 @@ export function PanelAnaliticoAsistenciaPage() {
       const res = await apiService.getAsistenciaAnalisis({
         fecha_desde: f.fechaDesde,
         fecha_hasta: f.fechaHasta,
+        historico: f.historico || undefined,
         jornada: f.jornada || undefined,
         tipo_formacion: f.tipoFormacion || undefined,
         ficha: f.fichaBusqueda.trim() || undefined,
         estado_ficha: f.estadoFicha,
         regional_id: f.regionalId ? Number(f.regionalId) : undefined,
         sede_id: f.sedeId ? Number(f.sedeId) : undefined,
+        semana: semanaElegida || undefined,
       });
       if (reqId !== requestIdRef.current) return;
       setData(res);
@@ -116,8 +150,8 @@ export function PanelAnaliticoAsistenciaPage() {
   }, []);
 
   useEffect(() => {
-    void load(aplicados);
-  }, [aplicados, load]);
+    void load(aplicados, semana);
+  }, [aplicados, semana, load]);
 
   const aplicarFiltros = () => {
     setFichaDetalleAbierta(null);
@@ -154,7 +188,7 @@ export function PanelAnaliticoAsistenciaPage() {
       <header>
         <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Panel analítico de asistencia</h1>
         <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">
-          Hora de ingreso y salida, cumplimiento por ficha, semana anterior e historial por aprendiz.
+          Hora de ingreso y salida, cumplimiento por ficha, asistencia por semana e historial por aprendiz.
           El filtro de ficha/programa se mantiene hasta que usted lo quite.
         </p>
       </header>
@@ -182,41 +216,41 @@ export function PanelAnaliticoAsistenciaPage() {
           <ClockIcon className="w-5 h-5 text-primary-600" aria-hidden />
           <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
             A — Hora promedio de ingreso y salida
+            <span className="ml-2 text-sm font-medium text-gray-500 dark:text-gray-400">
+              ({loading ? '…' : formatNumero(data?.hora_toma.detalle_por_ficha.length ?? 0)} fichas)
+            </span>
           </h2>
         </div>
         <p className="text-sm text-gray-500 dark:text-gray-400">
-          Ingreso: primer registro de cada sesión. Salida: última toma de asistencia de la sesión.{' '}
-          <strong>Sesiones</strong> cuenta cada toma;{' '}
-          <strong>días con sesión</strong> cuenta fechas distintas programadas con toma (coincide con bloque B).
+          El promedio usa solo la primera hora de ingreso y la última hora de salida que quedaron registradas.
+          Las sesiones se cuentan desde la fecha cargada en la ficha, o desde el día en que se registró si no tiene fecha.
+          Este listado trae las mismas fichas del cumplimiento, con el filtro que usted aplicó. Si una ficha no tiene tomas,
+          el promedio queda vacío y las sesiones en cero.
         </p>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <KpiCard
             label="Hora promedio ingreso"
             value={loading ? '…' : (data?.hora_toma.promedio_hora ?? '—')}
-            tooltip="Promedio de la primera hora de ingreso en todas las sesiones del período."
+            tooltip="Promedio de la primera hora de ingreso registrada. Las sesiones sin hora no entran al promedio."
             icon={<ClockIcon className="w-6 h-6 text-sena-green" aria-hidden />}
           />
           <KpiCard
             label="Hora promedio salida"
             value={loading ? '…' : (data?.hora_toma.promedio_hora_salida ?? '—')}
-            tooltip="Promedio de la última hora de salida registrada en cada sesión."
+            tooltip="Promedio de la última hora de salida registrada. Si no hay salida guardada, no entra al promedio."
             icon={<ClockIcon className="w-6 h-6 text-primary-600" aria-hidden />}
           />
           <KpiCard
-            label="Sesiones analizadas"
+            label="Sesiones"
             value={loading ? '…' : formatNumero(data?.hora_toma.total_sesiones ?? 0)}
-            tooltip="Total de registros de asistencia (puede ser mayor que días con sesión si hubo varias tomas el mismo día)."
+            tooltip="Tomas registradas desde la fecha de la ficha, o desde su registro en el sistema si no tiene fecha."
             icon={<ChartBarIcon className="w-6 h-6 text-sena-dark" aria-hidden />}
-          />
-          <KpiCard
-            label="Días con sesión"
-            value={loading ? '…' : formatNumero(data?.hora_toma.total_dias_con_sesion ?? 0)}
-            tooltip="Fechas distintas con al menos una sesión. Este número se alinea con «Con sesión» del bloque B por ficha."
-            icon={<CalendarDaysIcon className="w-6 h-6 text-primary-600" aria-hidden />}
           />
         </div>
         <div className="card overflow-x-auto">
-          <h3 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">Detalle por ficha</h3>
+          <h3 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
+            Detalle por ficha ({loading ? '…' : formatNumero(data?.hora_toma.detalle_por_ficha.length ?? 0)})
+          </h3>
           <table className="min-w-full text-sm divide-y divide-gray-200 dark:divide-gray-700">
             <thead className="bg-gray-50 dark:bg-gray-800/50">
               <tr>
@@ -227,7 +261,6 @@ export function PanelAnaliticoAsistenciaPage() {
                 <th className="px-3 py-2 text-right font-medium text-gray-500">Ing. prom.</th>
                 <th className="px-3 py-2 text-right font-medium text-gray-500">Sal. prom.</th>
                 <th className="px-3 py-2 text-right font-medium text-gray-500">Sesiones</th>
-                <th className="px-3 py-2 text-right font-medium text-gray-500">Días c/ sesión</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
@@ -250,13 +283,12 @@ export function PanelAnaliticoAsistenciaPage() {
                   <td className="px-3 py-2 text-right tabular-nums">{row.promedio_hora}</td>
                   <td className="px-3 py-2 text-right tabular-nums">{row.promedio_hora_salida || '—'}</td>
                   <td className="px-3 py-2 text-right tabular-nums">{row.total_sesiones}</td>
-                  <td className="px-3 py-2 text-right tabular-nums">{row.dias_con_sesion}</td>
                 </tr>
               ))}
               {!loading && (data?.hora_toma.detalle_por_ficha.length ?? 0) === 0 ? (
                 <tr>
-                  <td colSpan={8} className="px-3 py-6 text-center text-gray-500">
-                    Sin sesiones en el período seleccionado.
+                  <td colSpan={7} className="px-3 py-6 text-center text-gray-500">
+                    Sin sesiones registradas para estas fichas.
                   </td>
                 </tr>
               ) : null}
@@ -270,12 +302,15 @@ export function PanelAnaliticoAsistenciaPage() {
           <ClipboardDocumentListIcon className="w-5 h-5 text-primary-600" aria-hidden />
           <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
             B — Cumplimiento de toma de asistencia por ficha
+            <span className="ml-2 text-sm font-medium text-gray-500 dark:text-gray-400">
+              ({loading ? '…' : formatNumero(data?.cumplimiento.items.length ?? 0)} fichas)
+            </span>
           </h2>
         </div>
         <p className="text-sm text-gray-500 dark:text-gray-400">
-          Porcentaje de días programados en los que la ficha registró al menos una sesión.{' '}
-          <strong>Con sesión</strong> coincide con <strong>Días c/ sesión</strong> del bloque A;{' '}
-          <strong>Sesiones</strong> puede ser mayor si hubo varias tomas el mismo día.
+          {aplicados.historico
+            ? 'Días son los de formación desde que empezó cada ficha hasta la fecha Hasta. Con sesión son los días en los que sí se tomó asistencia.'
+            : 'Días y con sesión son los del rango Desde y Hasta. El porcentaje es cuántos de esos días de formación sí tuvieron toma.'}
         </p>
         <div className="card overflow-x-auto">
           <table className="min-w-full text-sm divide-y divide-gray-200 dark:divide-gray-700">
@@ -284,9 +319,8 @@ export function PanelAnaliticoAsistenciaPage() {
                 <th className="px-3 py-2 text-left font-medium text-gray-500">Ficha</th>
                 <th className="px-3 py-2 text-left font-medium text-gray-500">Programa</th>
                 <th className="px-3 py-2 text-left font-medium text-gray-500">Jornada</th>
-                <th className="px-3 py-2 text-right font-medium text-gray-500">Días prog.</th>
+                <th className="px-3 py-2 text-right font-medium text-gray-500">Días</th>
                 <th className="px-3 py-2 text-right font-medium text-gray-500">Con sesión</th>
-                <th className="px-3 py-2 text-right font-medium text-gray-500">Sesiones</th>
                 <th className="px-3 py-2 text-right font-medium text-gray-500">%</th>
                 <th className="px-3 py-2 text-right font-medium text-gray-500">Detalle</th>
               </tr>
@@ -301,9 +335,6 @@ export function PanelAnaliticoAsistenciaPage() {
                     <td className="px-3 py-2 text-right tabular-nums">{row.dias_programados}</td>
                     <td className="px-3 py-2 text-right tabular-nums font-medium text-green-700 dark:text-green-400">
                       {row.dias_con_sesion}
-                    </td>
-                    <td className="px-3 py-2 text-right tabular-nums text-gray-600 dark:text-gray-400">
-                      {row.total_sesiones}
                     </td>
                     <td className="px-3 py-2 text-right">
                       <div className="flex items-center justify-end gap-2">
@@ -330,7 +361,7 @@ export function PanelAnaliticoAsistenciaPage() {
                   </tr>
                   {fichaDetalleAbierta === row.ficha_id ? (
                     <tr key={`${row.ficha_id}-detalle`}>
-                      <td colSpan={8} className="px-4 py-4 bg-gray-50 dark:bg-gray-800/40">
+                      <td colSpan={7} className="px-4 py-4 bg-gray-50 dark:bg-gray-800/40">
                         <CumplimientoDetalleFicha
                           key={row.ficha_id}
                           item={row}
@@ -343,7 +374,7 @@ export function PanelAnaliticoAsistenciaPage() {
               ))}
               {!loading && (data?.cumplimiento.items.length ?? 0) === 0 ? (
                 <tr>
-                  <td colSpan={8} className="px-3 py-6 text-center text-gray-500">
+                  <td colSpan={7} className="px-3 py-6 text-center text-gray-500">
                     Sin fichas con días programados en el período.
                   </td>
                 </tr>
@@ -357,13 +388,27 @@ export function PanelAnaliticoAsistenciaPage() {
         <div className="flex items-center gap-2">
           <CalendarDaysIcon className="w-5 h-5 text-primary-600" aria-hidden />
           <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
-            C — Asistencia semana anterior
+            C — Asistencia por semana
           </h2>
         </div>
         <p className="text-sm text-gray-500 dark:text-gray-400">
-          Semana calendario completa anterior ({data?.dia_semana.semana_desde || '…'} al{' '}
-          {data?.dia_semana.semana_hasta || '…'}). Aprendices activos visibles en asistencia por día y jornada.
+          Semana elegida ({data?.dia_semana.semana_desde || '…'} al {data?.dia_semana.semana_hasta || '…'}).
+          Solo entran las fichas que ya existían esa semana, por su fecha cargada o por el día en que se registraron.
         </p>
+        <label className="block max-w-sm text-sm text-gray-700 dark:text-gray-300">
+          Semana
+          <select
+            className="mt-1 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm dark:border-gray-600 dark:bg-gray-800"
+            value={semana}
+            onChange={(e) => setSemana(e.target.value)}
+          >
+            {opcionesSemana.map((op) => (
+              <option key={op.value} value={op.value}>
+                {op.label}
+              </option>
+            ))}
+          </select>
+        </label>
 
         <div className="flex flex-wrap gap-2">
           {DIAS_SEMANA.map((d) => (
@@ -423,7 +468,7 @@ export function PanelAnaliticoAsistenciaPage() {
               {!loading && filasSemana.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="px-3 py-6 text-center text-gray-500">
-                    Sin datos de asistencia para la semana anterior con los filtros seleccionados.
+                    Sin fichas de esa semana con los filtros seleccionados.
                   </td>
                 </tr>
               ) : null}

@@ -136,14 +136,13 @@ export function CumplimientoDetalleFicha({ item, onIrABloqueA }: Props) {
           </span>
         ) : null}
         <span className="inline-flex items-center rounded-full bg-gray-100 px-3 py-1 text-xs font-medium text-gray-700 dark:bg-gray-700 dark:text-gray-200">
-          {item.total_sesiones} sesiones totales (bloque A)
+          {item.total_sesiones} sesiones en el período
         </span>
       </div>
 
       <p className="text-xs text-gray-500 dark:text-gray-400">
-        Los días con sesión del bloque B coinciden con el bloque A. Si hay más sesiones que días con sesión,
-        hubo varias tomas el mismo día. Los días en rojo son novedades sin formación (no cuentan como falta de
-        toma).
+        Estas sesiones son las del período filtrado. Si hay más sesiones que días con sesión, hubo varias tomas
+        el mismo día. Los días en rojo son novedades sin formación (no cuentan como falta de toma).
         {onIrABloqueA ? (
           <>
             {' '}

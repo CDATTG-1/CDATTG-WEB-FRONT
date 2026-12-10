@@ -4,7 +4,7 @@
  * Solo guardo respuestas buenas: un 502 no debe quedar como “la app”.
  * Las reglas están en src/pwa/swCacheReglas.ts (pruebas).
  */
-const CACHE = 'cdattg-pantalla-v4';
+const CACHE = 'cdattg-pantalla-v6';
 
 globalThis.addEventListener('install', (event) => {
   event.waitUntil(
